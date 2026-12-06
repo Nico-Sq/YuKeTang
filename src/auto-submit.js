@@ -88,13 +88,43 @@ function watchAutoSubmit(page, log = console.log) {
   const reportedErrors = new Set();
   let pendingQuestionUntil = 0;
   let busy = false;
+  let lastStatus = '';
+  const report = (status) => {
+    if (status !== lastStatus) {
+      lastStatus = status;
+      log(`自动答题状态：${status}`);
+    }
+  };
   const timer = setInterval(async () => {
-    if (busy || page.isClosed() || !page.url().includes('/lesson/fullscreen/v3/')) return;
+    if (busy || page.isClosed()) return;
+    if (!page.url().includes('/lesson/fullscreen/v3/')) {
+      if (Date.now() < pendingQuestionUntil) report('课堂消息已收到，但当前浏览器页未进入课堂课件页。');
+      return;
+    }
     busy = true;
     try {
       await openActiveQuestion(page, Date.now() < pendingQuestionUntil, openedCards);
       const question = await inspectQuestion(page);
-      if (!question || question.remaining < 1 || question.remaining > 5) return;
+      if (!question) {
+        if (Date.now() < pendingQuestionUntil || page.url().includes('/exercise/')) {
+          const details = await page.evaluate(() => {
+            const text = document.body.innerText;
+            return {
+              exercise: /\/exercise\/\d+/.test(location.pathname),
+              countdown: /倒计时\s*\d{1,2}:\d{2}/.test(text),
+              submit: text.includes('提交答案'),
+              complete: text.includes('已完成'),
+              choice: /单选题|多选题/.test(text),
+              options: ['A', 'B', 'C', 'D'].filter((letter) => [...document.querySelectorAll('body *')].some((element) => element.children.length === 0 && element.textContent.trim() === letter)).join(''),
+              frames: document.querySelectorAll('iframe').length,
+            };
+          });
+          report(`题页=${details.exercise ? '是' : '否'}，倒计时=${details.countdown ? '有' : '无'}，提交按钮=${details.submit ? '有' : '无'}，已完成=${details.complete ? '是' : '否'}，题型=${details.choice ? '有' : '无'}，文字选项=${details.options || '无'}，iframe=${details.frames}`);
+        }
+        return;
+      }
+      report(`已识别${question.type === 'single' ? '单选' : '多选'}题，${question.remaining > 5 ? '等待最后 5 秒' : '进入最后 5 秒'}，已选 ${question.selected.length} 项。`);
+      if (question.remaining < 1 || question.remaining > 5) return;
       const key = page.url().split('?')[0];
       if (attempted.has(key)) return;
       const picks = chooseOptions(question);
@@ -120,7 +150,7 @@ function watchAutoSubmit(page, log = console.log) {
     }
   }, 500);
   page.on('close', () => clearInterval(timer));
-  return () => { pendingQuestionUntil = Date.now() + 15000; };
+  return () => { pendingQuestionUntil = Date.now() + 15000; lastStatus = ''; };
 }
 
 module.exports = { chooseOptions, inspectQuestion, watchAutoSubmit };
