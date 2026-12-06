@@ -18,6 +18,12 @@ async function main() {
         await context.close();
         return;
       }
+      const refreshQr = page.getByText('重新获取', { exact: true });
+      if (await refreshQr.count()) {
+        await refreshQr.click();
+        await page.getByText('二维码已失效', { exact: true }).waitFor({ state: 'hidden', timeout: 10000 });
+        console.log('登录二维码已过期，已自动重新获取。');
+      }
       await page.screenshot({ path: screenshot });
       chmodSync(screenshot, 0o600);
     } catch (error) {
