@@ -1,0 +1,55 @@
+async function findLiveClassroom(page) {
+  return page.evaluate(() => {
+    const status = [...document.querySelectorAll('body *')].find((el) =>
+      el.children.length === 0 && el.textContent.trim() === '正在上课');
+    if (!status) return false;
+    let card = status.parentElement;
+    while (card && card !== document.body && !card.textContent.includes('课堂')) card = card.parentElement;
+    if (!card || card === document.body) return false;
+    card.setAttribute('data-ykt-live-classroom', 'true');
+    return true;
+  });
+}
+
+function discoverClasses(context, logUrl, log = console.log, interval = 15000) {
+  const visited = new Map();
+  let busy = false;
+  async function check() {
+    if (busy) return;
+    busy = true;
+    let page;
+    try {
+      page = await context.newPage();
+      await page.goto(logUrl, { waitUntil: 'domcontentloaded' });
+      if (!await findLiveClassroom(page)) return;
+      const before = new Set(context.pages());
+      await page.locator('[data-ykt-live-classroom="true"]').click({ timeout: 3000 });
+      await page.waitForTimeout(1000);
+      const opened = context.pages().find((candidate) => !before.has(candidate));
+      if (opened) await opened.waitForURL(/\/lesson\/fullscreen\/v3\//, { timeout: 5000 }).catch(() => {});
+      const classroom = opened || page;
+      if (!/\/lesson\/fullscreen\/v3\/\d+/.test(classroom.url())) {
+        if (opened) await opened.close();
+        return;
+      }
+      const id = classroom.url().match(/\/lesson\/fullscreen\/v3\/(\d+)/)[1];
+      if (visited.has(id) && !visited.get(id).isClosed()) {
+        if (classroom !== page) await classroom.close();
+        return;
+      }
+      visited.set(id, classroom);
+      log(`自动进入正在上课的课堂：${id}`);
+      if (classroom === page) page = null;
+    } catch (error) {
+      log(`自动查找课堂失败：${error.message.split('\n')[0]}`);
+    } finally {
+      if (page && !page.isClosed()) await page.close();
+      busy = false;
+    }
+  }
+  void check();
+  const timer = setInterval(() => void check(), interval);
+  return () => clearInterval(timer);
+}
+
+module.exports = { findLiveClassroom, discoverClasses };

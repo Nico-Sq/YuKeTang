@@ -25,10 +25,11 @@ chmod 600 .env
 
 ```dotenv
 YKT_HEADLESS=true
-YKT_START_URL=https://www.yuketang.cn/lesson/fullscreen/v3/这里填写学生课堂链接
+YKT_START_URL=https://www.yuketang.cn/v2/web/index
+YKT_COURSE_LOG_URL=https://www.yuketang.cn/v2/web/studentLog/这里填写课程编号
 ```
 
-`YKT_START_URL` 要使用学生能进入的课堂地址。若该地址只对应这一堂课，下次老师创建新课堂时须更新它并重启服务；程序不会自动发现或扫描新的课堂二维码。登录过期也需在远程桌面重新扫码。
+`YKT_COURSE_LOG_URL` 填写学生网页中目标课程“学习日志”的地址（可保留网页原有的查询参数）。程序每 15 秒打开一次该页，发现“正在上课”的记录便尝试进入对应课堂。同一学生账号必须已有查看该课程的权限。登录过期仍需在远程桌面重新扫码。
 
 先手动执行一次 `npm start`，确认日志显示“已接入雨课堂课堂消息通道”，然后用 `Ctrl+C` 停止。不要同时运行两个使用同一 `.yuketang-profile` 的程序。
 
@@ -63,6 +64,6 @@ sudo systemctl status yuketang-feishu
 journalctl -u yuketang-feishu -f
 ```
 
-更新 `.env` 中的课堂链接后执行 `sudo systemctl restart yuketang-feishu`。验证时在老师端发布一题，检查日志中的“发现新题”和“飞书群提醒已发送”，再关闭自己的电脑重复测试。WebSocket 断开时程序会尝试重载同一课堂页；登录失效、课堂结束或课堂链接改变仍需人工处理。
+更新 `.env` 后执行 `sudo systemctl restart yuketang-feishu`。验证时先在老师端开启授课，检查日志中的“自动进入正在上课的课堂”和“已接入雨课堂课堂消息通道”；再发布一题，检查“飞书群提醒已发送”，最后关闭自己的电脑重复测试。WebSocket 断开时程序会尝试重载同一课堂页；登录失效仍需人工处理。此自动发现流程已用模拟页面验证，真实课堂还需联调。
 
 `.env`、`.yuketang-profile` 和 `notified-problems.json` 不要提交到 Git，也不要提供给别人。服务器应只允许你访问这些文件。

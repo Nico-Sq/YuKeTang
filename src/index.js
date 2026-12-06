@@ -5,6 +5,7 @@ const { sendFeishuMessage } = require('./feishu');
 const { createQuestionNotifier, parseQuestionEvent } = require('./notifier');
 const { watchAutoSubmit } = require('./auto-submit');
 const { reconnectOnClose } = require('./reconnect');
+const { discoverClasses } = require('./discover');
 
 async function main() {
   if (existsSync('.env')) process.loadEnvFile('.env');
@@ -71,6 +72,12 @@ async function main() {
 
   const page = context.pages()[0] || await context.newPage();
   await page.goto(startUrl, { waitUntil: 'domcontentloaded' });
+  const courseLogUrl = process.env.YKT_COURSE_LOG_URL?.trim();
+  if (courseLogUrl) {
+    if (new URL(courseLogUrl).hostname !== 'www.yuketang.cn' && new URL(courseLogUrl).hostname !== 'yuketang.cn') throw new Error('YKT_COURSE_LOG_URL 必须是雨课堂网页地址。');
+    discoverClasses(context, courseLogUrl);
+    console.log('已开始定时查找正在上课的课堂。');
+  }
   console.log(headless ? '无界面模式已启动；请确认服务器浏览器已登录并进入正在进行的课堂。' : '请在打开的浏览器中登录雨课堂，并进入正在进行的课堂。');
 }
 
