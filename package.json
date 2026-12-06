@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node src/index.js",
     "test:feishu": "node src/feishu-smoke.js",
-    "test": "node --test test/feishu.test.js test/notifier.test.js test/auto-submit.test.js"
+    "test": "node --test test/feishu.test.js test/notifier.test.js test/auto-submit.test.js test/reconnect.test.js"
   },
   "dependencies": {
     "playwright": "^1.55.0"

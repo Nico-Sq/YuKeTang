@@ -4,6 +4,7 @@ const { chromium } = require('playwright');
 const { sendFeishuMessage } = require('./feishu');
 const { createQuestionNotifier, parseQuestionEvent } = require('./notifier');
 const { watchAutoSubmit } = require('./auto-submit');
+const { reconnectOnClose } = require('./reconnect');
 
 async function main() {
   if (existsSync('.env')) process.loadEnvFile('.env');
@@ -14,8 +15,9 @@ async function main() {
 
   const secret = process.env.FEISHU_BOT_SECRET?.trim();
   const startUrl = process.env.YKT_START_URL?.trim() || 'https://www.yuketang.cn/v2/web/index';
+  const headless = process.env.YKT_HEADLESS === 'true';
   const context = await chromium.launchPersistentContext(resolve('.yuketang-profile'), {
-    headless: false,
+    headless,
   });
   const notify = createQuestionNotifier({
     statePath: resolve('notified-problems.json'),
@@ -27,8 +29,11 @@ async function main() {
     if (watchedPages.has(page)) return;
     watchedPages.add(page);
     const onQuestion = watchAutoSubmit(page);
+    let activeSocket;
     page.on('websocket', (socket) => {
       if (!socket.url().includes('/wsapp/')) return;
+      activeSocket = socket;
+      reconnectOnClose(page, socket, () => activeSocket === socket);
       console.log('已接入雨课堂课堂消息通道。');
       let frameCount = 0;
       socket.on('framereceived', ({ payload }) => {
@@ -66,7 +71,7 @@ async function main() {
 
   const page = context.pages()[0] || await context.newPage();
   await page.goto(startUrl, { waitUntil: 'domcontentloaded' });
-  console.log('请在打开的浏览器中登录雨课堂，并进入正在进行的课堂。');
+  console.log(headless ? '无界面模式已启动；请确认服务器浏览器已登录并进入正在进行的课堂。' : '请在打开的浏览器中登录雨课堂，并进入正在进行的课堂。');
 }
 
 main().catch((error) => {

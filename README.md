@@ -40,6 +40,10 @@ npm run test:feishu
 
 如果你的学校使用不同的雨课堂入口，可在 `.env` 设置 `YKT_START_URL`。Webhook、签名密钥、浏览器登录状态和已推送题目记录都留在本机，并由 `.gitignore` 排除。
 
+## 服务器常驻运行
+
+见 [服务器部署说明](docs/server-deployment.md)。服务器需要单独登录学生网页；本机 Windows 浏览器的登录目录不应直接复制到 Linux。程序支持 `YKT_HEADLESS=true` 无界面运行，课堂消息通道断开后会尝试重载当前课堂页。每堂新课仍需有可用的学生课堂链接或人工进入课堂。
+
 ## 已知边界
 
 - 监听使用雨课堂页面收到的 `unlockproblem` WebSocket 事件；事件名或数据格式变化时需要适配。
