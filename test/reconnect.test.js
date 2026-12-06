@@ -44,3 +44,27 @@ test('does not reload after navigating away or connecting a newer socket', async
     assert.equal(reloads, 0);
   }
 });
+
+test('refreshes an apparently open socket after prolonged silence', async () => {
+  const socket = new EventEmitter();
+  let reloads = 0;
+  let current = true;
+  const page = { url: () => '/lesson/fullscreen/v3/123/ppt/2', isClosed: () => false, reload: async () => { reloads++; current = false; } };
+  reconnectOnClose(page, socket, () => current, () => {}, 1, 5, 5);
+  await new Promise((resolve) => setTimeout(resolve, 25));
+  assert.equal(reloads, 1);
+});
+
+test('incoming frames keep the classroom connection healthy', async () => {
+  const socket = new EventEmitter();
+  let reloads = 0;
+  let current = true;
+  const page = { url: () => '/lesson/fullscreen/v3/123/ppt/2', isClosed: () => false, reload: async () => { reloads++; } };
+  reconnectOnClose(page, socket, () => current, () => {}, 1, 25, 5);
+  for (let n = 0; n < 3; n++) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    socket.emit('framereceived', { payload: '{}' });
+  }
+  current = false;
+  assert.equal(reloads, 0);
+});

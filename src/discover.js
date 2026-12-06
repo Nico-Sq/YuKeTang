@@ -7,12 +7,14 @@ async function findLiveClassroom(page) {
     while (card && card !== document.body && !card.textContent.includes('课堂')) card = card.parentElement;
     if (!card || card === document.body) return false;
     card.setAttribute('data-ykt-live-classroom', 'true');
-    return true;
+    return card.textContent.replace(/\s+/g, ' ').trim();
   });
 }
 
 function discoverClasses(context, logUrl, log = console.log, interval = 15000, monitorPage = null) {
   const visited = new Map();
+  let activeCard = '';
+  let activePage;
   let busy = false;
   let lastStatus = '';
   const report = (status) => {
@@ -30,17 +32,12 @@ function discoverClasses(context, logUrl, log = console.log, interval = 15000, m
       await page.goto(logUrl, { waitUntil: 'domcontentloaded' });
       await page.getByText('学习日志', { exact: true }).waitFor({ timeout: 10000 });
       await page.waitForTimeout(1500);
-      if (!await findLiveClassroom(page)) {
+      const card = await findLiveClassroom(page);
+      if (!card) {
         report('学习日志已打开，暂无“正在上课”的记录。');
         return;
       }
-      const existing = context.pages().find((candidate) => candidate !== page && /\/lesson\/fullscreen\/v3\/\d+/.test(candidate.url()) && !candidate.isClosed());
-      if (existing) {
-        const id = existing.url().match(/\/lesson\/fullscreen\/v3\/(\d+)/)[1];
-        if (!visited.has(id)) {
-          visited.set(id, existing);
-          log(`已找到正在监听的课堂：${id}`);
-        }
+      if (card === activeCard && activePage && !activePage.isClosed()) {
         report('实时课堂页面已打开，正在监听课堂消息。');
         return;
       }
@@ -50,17 +47,21 @@ function discoverClasses(context, logUrl, log = console.log, interval = 15000, m
       await page.waitForTimeout(1000);
       const opened = context.pages().find((candidate) => !before.has(candidate));
       if (opened) await opened.waitForURL(/\/lesson\/fullscreen\/v3\//, { timeout: 10000 }).catch(() => {});
-      const classroom = context.pages().find((candidate) => candidate !== page && /\/lesson\/fullscreen\/v3\/\d+/.test(candidate.url())) || opened || page;
+      const classroom = opened || page;
       if (!/\/lesson\/fullscreen\/v3\/\d+/.test(classroom.url())) {
         report('已点击课堂记录，等待实时课堂页面加载。');
         return;
       }
       const id = classroom.url().match(/\/lesson\/fullscreen\/v3\/(\d+)/)[1];
       if (visited.has(id) && !visited.get(id).isClosed()) {
-        if (classroom !== page) await classroom.close();
+        activeCard = card;
+        activePage = visited.get(id);
+        if (classroom !== page && classroom !== activePage) await classroom.close();
         return;
       }
       visited.set(id, classroom);
+      activeCard = card;
+      activePage = classroom;
       report('已进入实时课堂，等待课堂消息通道。');
       log(`自动进入正在上课的课堂：${id}`);
       if (classroom === page) page = null;

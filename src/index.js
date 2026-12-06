@@ -35,17 +35,23 @@ async function main() {
       if (!socket.url().includes('/wsapp/')) return;
       activeSocket = socket;
       reconnectOnClose(page, socket, () => activeSocket === socket);
-      console.log('已接入雨课堂课堂消息通道。');
       let frameCount = 0;
+      let confirmed = false;
       socket.on('framereceived', ({ payload }) => {
         void (async () => {
           frameCount += 1;
           let summary;
+          let op;
           try {
             const frame = JSON.parse(Buffer.isBuffer(payload) ? payload.toString('utf8') : payload);
+            op = frame.op;
             summary = `${frame.op ?? '无 op'}；字段：${Object.keys(frame).join(', ')}`;
           } catch {
             summary = `非 JSON；类型：${typeof payload}`;
+          }
+          if (op === 'hello' && !confirmed) {
+            confirmed = true;
+            console.log('已接入雨课堂课堂消息通道。');
           }
           if (frameCount <= 10 || summary.includes('problem')) console.log(`收到课堂事件：${summary}`);
           const event = parseQuestionEvent(payload, {
@@ -62,7 +68,7 @@ async function main() {
           } catch (error) {
             console.error(`飞书群推送失败：${error.message}`);
           }
-        })();
+        })().catch((error) => console.error(`课堂消息处理失败：${error.message}`));
       });
     });
   }
