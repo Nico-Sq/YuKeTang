@@ -11,7 +11,7 @@ async function findLiveClassroom(page) {
   });
 }
 
-function discoverClasses(context, logUrl, log = console.log, interval = 15000) {
+function discoverClasses(context, logUrl, log = console.log, interval = 15000, monitorPage = null) {
   const visited = new Map();
   let busy = false;
   let lastStatus = '';
@@ -26,7 +26,7 @@ function discoverClasses(context, logUrl, log = console.log, interval = 15000) {
     busy = true;
     let page;
     try {
-      page = await context.newPage();
+      page = monitorPage && !monitorPage.isClosed() && monitorPage.url().includes('/studentLog/') ? monitorPage : await context.newPage();
       await page.goto(logUrl, { waitUntil: 'domcontentloaded' });
       await page.getByText('学习日志', { exact: true }).waitFor({ timeout: 10000 });
       await page.waitForTimeout(1500);
@@ -58,7 +58,7 @@ function discoverClasses(context, logUrl, log = console.log, interval = 15000) {
     } catch (error) {
       report(`查找失败：${error.message.split('\n')[0]}`);
     } finally {
-      if (page && !page.isClosed()) await page.close();
+      if (page && page !== monitorPage && !page.isClosed()) await page.close();
       busy = false;
     }
   }

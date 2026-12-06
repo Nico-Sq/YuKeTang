@@ -15,10 +15,11 @@ test('finds and opens the current classroom from the student log', async () => {
     const page = await context.newPage();
     await page.goto(logUrl);
     assert.equal(await findLiveClassroom(page), true);
-    await page.close();
-    const stop = discoverClasses(context, logUrl, () => {}, 10000);
+    const stop = discoverClasses(context, logUrl, () => {}, 10000, page);
     await new Promise((resolve) => setTimeout(resolve, 3500));
     stop();
+    assert.equal(page.isClosed(), false);
+    assert.equal(page.url(), logUrl);
     assert.ok(context.pages().some((candidate) => candidate.url() === lessonUrl));
   } finally {
     await browser.close();
