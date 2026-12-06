@@ -10,14 +10,14 @@ test('finds and opens the current classroom from the student log', async () => {
     const logUrl = 'https://www.yuketang.cn/v2/web/studentLog/33890348';
     const lessonUrl = 'https://www.yuketang.cn/lesson/fullscreen/v3/1834865973585395584';
     await context.route(logUrl, (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body:
-      `<div onclick="window.open('${lessonUrl}')"><span>课堂</span><b>测试课堂</b><span>正在上课</span></div>` }));
+      `<h1>学习日志</h1><div onclick="window.open('${lessonUrl}')"><span>课堂</span><b>测试课堂</b><span>正在上课</span></div>` }));
     await context.route(lessonUrl, (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: '课堂' }));
     const page = await context.newPage();
     await page.goto(logUrl);
     assert.equal(await findLiveClassroom(page), true);
     await page.close();
     const stop = discoverClasses(context, logUrl, () => {}, 10000);
-    await new Promise((resolve) => setTimeout(resolve, 1800));
+    await new Promise((resolve) => setTimeout(resolve, 3500));
     stop();
     assert.ok(context.pages().some((candidate) => candidate.url() === lessonUrl));
   } finally {

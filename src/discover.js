@@ -14,6 +14,13 @@ async function findLiveClassroom(page) {
 function discoverClasses(context, logUrl, log = console.log, interval = 15000) {
   const visited = new Map();
   let busy = false;
+  let lastStatus = '';
+  const report = (status) => {
+    if (status !== lastStatus) {
+      lastStatus = status;
+      log(`课堂查找状态：${status}`);
+    }
+  };
   async function check() {
     if (busy) return;
     busy = true;
@@ -21,7 +28,13 @@ function discoverClasses(context, logUrl, log = console.log, interval = 15000) {
     try {
       page = await context.newPage();
       await page.goto(logUrl, { waitUntil: 'domcontentloaded' });
-      if (!await findLiveClassroom(page)) return;
+      await page.getByText('学习日志', { exact: true }).waitFor({ timeout: 10000 });
+      await page.waitForTimeout(1500);
+      if (!await findLiveClassroom(page)) {
+        report('学习日志已打开，暂无“正在上课”的记录。');
+        return;
+      }
+      report('发现“正在上课”的记录，正在进入。');
       const before = new Set(context.pages());
       await page.locator('[data-ykt-live-classroom="true"]').click({ timeout: 3000 });
       await page.waitForTimeout(1000);
@@ -29,6 +42,7 @@ function discoverClasses(context, logUrl, log = console.log, interval = 15000) {
       if (opened) await opened.waitForURL(/\/lesson\/fullscreen\/v3\//, { timeout: 5000 }).catch(() => {});
       const classroom = opened || page;
       if (!/\/lesson\/fullscreen\/v3\/\d+/.test(classroom.url())) {
+        report('已点击课堂记录，但未进入实时课堂页面。');
         if (opened) await opened.close();
         return;
       }
@@ -38,10 +52,11 @@ function discoverClasses(context, logUrl, log = console.log, interval = 15000) {
         return;
       }
       visited.set(id, classroom);
+      report('已进入实时课堂，等待课堂消息通道。');
       log(`自动进入正在上课的课堂：${id}`);
       if (classroom === page) page = null;
     } catch (error) {
-      log(`自动查找课堂失败：${error.message.split('\n')[0]}`);
+      report(`查找失败：${error.message.split('\n')[0]}`);
     } finally {
       if (page && !page.isClosed()) await page.close();
       busy = false;
