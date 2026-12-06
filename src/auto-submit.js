@@ -38,12 +38,16 @@ async function inspectQuestion(page) {
       label.setAttribute('data-ykt-auto', `option-${letter}`);
       options.push(letter);
       let current = label;
-      for (let depth = 0; depth < 3 && current && card.contains(current); depth++, current = current.parentElement) {
+      for (let depth = 0; depth < 6 && current && card.contains(current); depth++, current = current.parentElement) {
         const style = getComputedStyle(current);
+        const box = current.getBoundingClientRect();
+        if (markerRound === undefined && box.width >= 30 && box.width <= 100 && Math.abs(box.width - box.height) < box.width * 0.15) {
+          markerRound = parseFloat(style.borderTopLeftRadius) > box.width * 0.3;
+        }
         const rgb = style.backgroundColor.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
         const blue = rgb && Number(rgb[3]) > Number(rgb[1]) + 35 && Number(rgb[3]) > Number(rgb[2]) + 25;
         const gray = rgb && Number(rgb[1]) >= 70 && Number(rgb[1]) < 200 && Math.abs(Number(rgb[1]) - Number(rgb[2])) < 25 && Math.abs(Number(rgb[2]) - Number(rgb[3])) < 25;
-        if (markerRound === undefined && (blue || gray)) markerRound = parseFloat(style.borderTopLeftRadius) > current.getBoundingClientRect().width * 0.3;
+        if (markerRound === undefined && (blue || gray)) markerRound = parseFloat(style.borderTopLeftRadius) > box.width * 0.3;
         if (current.getAttribute('aria-checked') === 'true' || current.getAttribute('aria-selected') === 'true' || blue) {
           selected.push(letter);
           break;

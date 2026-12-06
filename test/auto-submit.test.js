@@ -19,8 +19,8 @@ test('submits an unanswered single or multiple choice question once', async () =
       await page.route(url, (route) => route.fulfill({
         contentType: 'text/html; charset=utf-8',
         body: `<!doctype html><html><head><meta charset="utf-8"></head><body><section id="card">
-          <header>${type === '单选题' ? '' : `<span>${type}</span>`}<span id="status">倒计时 00:05</span></header>
-          <div id="options">${['A', 'B', 'C', 'D'].map((letter) => `<div class="option" style="background:rgb(150,150,150);width:50px;height:50px;border-radius:${type === '单选题' ? '50%' : '0'}">${letter}</div>`).join('')}</div>
+          <header><span id="status">倒计时 00:05</span></header>
+          <div id="options">${['A', 'B', 'C', 'D'].map((letter) => `<div class="option" style="background:transparent;width:50px;height:50px;border-radius:${type === '单选题' ? '50%' : '0'}"><span>${letter}</span></div>`).join('')}</div>
           <div class="footer"><button id="submit"><span>提交答案</span></button></div></section>
           <script>
             window.submitCount = 0;
