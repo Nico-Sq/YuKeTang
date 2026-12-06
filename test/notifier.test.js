@@ -28,6 +28,15 @@ test('preserves large numeric question IDs from raw websocket JSON', () => {
   assert.equal(event.problemId, '1825044262052554379');
 });
 
+test('accepts a question ID on the unlock event itself', () => {
+  const event = parseQuestionEvent(
+    '{"op":"unlockproblem","sid":1825044262052554379,"prob":{}}',
+    { title: '课程' }
+  );
+
+  assert.equal(event.problemId, '1825044262052554379');
+});
+
 test('removes credentials, query parameters, and fragments from the lesson URL', () => {
   const event = parseQuestionEvent(
     { op: 'unlockproblem', problem: { sid: 'q-19' } },

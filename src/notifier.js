@@ -14,7 +14,7 @@ function parseQuestionEvent(frame, page = {}) {
   }
   if (!data || typeof data !== 'object' || data.op !== 'unlockproblem') return null;
 
-  const rawId = data.problem?.sid;
+  const rawId = data.problem?.sid ?? data.sid ?? data.prob?.sid;
   if (rawId === undefined || rawId === null || String(rawId).trim() === '') return null;
 
   return {

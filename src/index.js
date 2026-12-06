@@ -28,8 +28,18 @@ async function main() {
     page.on('websocket', (socket) => {
       if (!socket.url().includes('/wsapp/')) return;
       console.log('已接入雨课堂课堂消息通道。');
+      let frameCount = 0;
       socket.on('framereceived', ({ payload }) => {
         void (async () => {
+          frameCount += 1;
+          let summary;
+          try {
+            const frame = JSON.parse(Buffer.isBuffer(payload) ? payload.toString('utf8') : payload);
+            summary = `${frame.op ?? '无 op'}；字段：${Object.keys(frame).join(', ')}`;
+          } catch {
+            summary = `非 JSON；类型：${typeof payload}`;
+          }
+          if (frameCount <= 10 || summary.includes('problem')) console.log(`收到课堂事件：${summary}`);
           const event = parseQuestionEvent(payload, {
             title: await page.title().catch(() => ''),
             url: page.url(),
