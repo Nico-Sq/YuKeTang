@@ -3,6 +3,7 @@ const { resolve } = require('node:path');
 const { chromium } = require('playwright');
 const { sendFeishuMessage } = require('./feishu');
 const { createQuestionNotifier, parseQuestionEvent } = require('./notifier');
+const { watchAutoSubmit } = require('./auto-submit');
 
 async function main() {
   if (existsSync('.env')) process.loadEnvFile('.env');
@@ -25,6 +26,7 @@ async function main() {
   function watchPage(page) {
     if (watchedPages.has(page)) return;
     watchedPages.add(page);
+    const onQuestion = watchAutoSubmit(page);
     page.on('websocket', (socket) => {
       if (!socket.url().includes('/wsapp/')) return;
       console.log('已接入雨课堂课堂消息通道。');
@@ -47,6 +49,7 @@ async function main() {
           });
           if (!event) return;
 
+          onQuestion();
           console.log(`发现新题，题目标识：${event.problemId}`);
           try {
             if (await notify(event)) console.log('飞书群提醒已发送。');
