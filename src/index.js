@@ -1,0 +1,62 @@
+const { existsSync } = require('node:fs');
+const { resolve } = require('node:path');
+const { chromium } = require('playwright');
+const { sendFeishuMessage } = require('./feishu');
+const { createQuestionNotifier, parseQuestionEvent } = require('./notifier');
+
+async function main() {
+  if (existsSync('.env')) process.loadEnvFile('.env');
+
+  const webhook = process.env.FEISHU_BOT_WEBHOOK?.trim();
+  if (!webhook) throw new Error('请先在 .env 中设置 FEISHU_BOT_WEBHOOK。');
+  if (new URL(webhook).protocol !== 'https:') throw new Error('FEISHU_BOT_WEBHOOK 必须使用 HTTPS。');
+
+  const secret = process.env.FEISHU_BOT_SECRET?.trim();
+  const startUrl = process.env.YKT_START_URL?.trim() || 'https://m.yuketang.cn/v2/web';
+  const context = await chromium.launchPersistentContext(resolve('.yuketang-profile'), {
+    headless: false,
+  });
+  const notify = createQuestionNotifier({
+    statePath: resolve('notified-problems.json'),
+    send: (text) => sendFeishuMessage({ webhook, secret }, text),
+  });
+  const watchedPages = new Set();
+
+  function watchPage(page) {
+    if (watchedPages.has(page)) return;
+    watchedPages.add(page);
+    page.on('websocket', (socket) => {
+      if (!socket.url().includes('/wsapp/')) return;
+      console.log('已接入雨课堂课堂消息通道。');
+      socket.on('framereceived', ({ payload }) => {
+        void (async () => {
+          const event = parseQuestionEvent(payload, {
+            title: await page.title().catch(() => ''),
+            url: page.url(),
+            receivedAt: new Date(),
+          });
+          if (!event) return;
+
+          console.log(`发现新题，题目标识：${event.problemId}`);
+          try {
+            if (await notify(event)) console.log('飞书群提醒已发送。');
+          } catch (error) {
+            console.error(`飞书群推送失败：${error.message}`);
+          }
+        })();
+      });
+    });
+  }
+
+  context.on('page', watchPage);
+  for (const page of context.pages()) watchPage(page);
+
+  const page = context.pages()[0] || await context.newPage();
+  await page.goto(startUrl, { waitUntil: 'domcontentloaded' });
+  console.log('请在打开的浏览器中登录雨课堂，并进入正在进行的课堂。');
+}
+
+main().catch((error) => {
+  console.error(error.message);
+  process.exitCode = 1;
+});

@@ -1,0 +1,16 @@
+{
+  "name": "yuketang-feishu-notifier",
+  "version": "0.1.0",
+  "private": true,
+  "description": "在本机监听雨课堂新题事件并推送到飞书群",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "playwright": "^1.55.0"
+  }
+}
