@@ -1,7 +1,7 @@
 async function findLiveClassroom(page) {
   return page.evaluate(() => {
     const status = [...document.querySelectorAll('body *')].find((el) =>
-      el.children.length === 0 && el.textContent.trim() === '正在上课');
+      el.textContent.trim() === '正在上课' && ![...el.children].some((child) => child.textContent.trim() === '正在上课'));
     if (!status) return false;
     let card = status.parentElement;
     while (card && card !== document.body && !card.textContent.includes('课堂')) card = card.parentElement;
