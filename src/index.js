@@ -12,7 +12,7 @@ async function main() {
   if (new URL(webhook).protocol !== 'https:') throw new Error('FEISHU_BOT_WEBHOOK 必须使用 HTTPS。');
 
   const secret = process.env.FEISHU_BOT_SECRET?.trim();
-  const startUrl = process.env.YKT_START_URL?.trim() || 'https://m.yuketang.cn/v2/web';
+  const startUrl = process.env.YKT_START_URL?.trim() || 'https://www.yuketang.cn/web?next=/v2/web/index&type=3';
   const context = await chromium.launchPersistentContext(resolve('.yuketang-profile'), {
     headless: false,
   });
