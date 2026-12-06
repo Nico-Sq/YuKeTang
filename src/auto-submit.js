@@ -77,9 +77,14 @@ async function openActiveQuestion(page, allowUnknownType, openedCards) {
     return link || `${card.textContent.trim().slice(0, 120)}:${card.querySelector('img')?.currentSrc || ''}`;
   }, allowUnknownType);
   if (target && !openedCards.has(target)) {
-    await page.locator('[data-ykt-auto-active="true"]').click({ timeout: 1000 });
+    await page.evaluate(() => {
+      const card = document.querySelector('[data-ykt-auto-active="true"]');
+      (card.querySelector('img, canvas') || card).click();
+    });
     openedCards.add(target);
+    return true;
   }
+  return false;
 }
 
 function watchAutoSubmit(page, log = console.log) {
@@ -103,7 +108,7 @@ function watchAutoSubmit(page, log = console.log) {
     }
     busy = true;
     try {
-      await openActiveQuestion(page, Date.now() < pendingQuestionUntil, openedCards);
+      if (await openActiveQuestion(page, Date.now() < pendingQuestionUntil, openedCards)) log('已尝试打开左侧正在放映的题目卡片。');
       const question = await inspectQuestion(page);
       if (!question) {
         if (Date.now() < pendingQuestionUntil || page.url().includes('/exercise/')) {
@@ -150,7 +155,7 @@ function watchAutoSubmit(page, log = console.log) {
     }
   }, 500);
   page.on('close', () => clearInterval(timer));
-  return () => { pendingQuestionUntil = Date.now() + 15000; lastStatus = ''; };
+  return () => { pendingQuestionUntil = Date.now() + 15000; openedCards.clear(); lastStatus = ''; };
 }
 
 module.exports = { chooseOptions, inspectQuestion, watchAutoSubmit };

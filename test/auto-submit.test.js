@@ -79,7 +79,7 @@ test('opens the active exercise after a new question event', async () => {
     const lessonUrl = 'https://www.yuketang.cn/lesson/fullscreen/v3/demo';
     const exerciseUrl = `${lessonUrl}/exercise/25`;
     await page.route(lessonUrl, (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body:
-      `<!doctype html><html><head><meta charset="utf-8"></head><body><div style="width:200px" onclick="location.href='${exerciseUrl}'"><img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" width="100"><div>正在放映</div></div></body></html>`,
+      `<!doctype html><html><head><meta charset="utf-8"></head><body><div style="width:200px" onclick="location.href='${exerciseUrl}'"><img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" width="100"><div>正在放映</div></div><div style="position:fixed;inset:0;background:transparent"></div></body></html>`,
     }));
     await page.route(exerciseUrl, (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body:
       `<!doctype html><html><head><meta charset="utf-8"></head><body><section><header><span>单选题</span><span>倒计时 00:05</span></header>${['A', 'B', 'C', 'D'].map((letter) => `<div class="option" onclick="this.style.background='rgb(80,150,248)'" style="background:rgb(150,150,150);width:50px;height:50px">${letter}</div>`).join('')}<button onclick="window.submits=1;this.remove()">提交答案</button></section><script>window.submits=0</script></body></html>`,
